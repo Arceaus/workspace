@@ -1,4 +1,4 @@
 name: Update
 on: {schedule: [{cron: '17 1 * * *'}], workflow_dispatch: {}}
 permissions: {contents: write}
-jobs: {update: {runs-on: ubuntu-latest, steps: [{uses: actions/checkout@v4}, {run: 'git config user.name Arceaus; git config user.email 104759924+Arceaus@users.noreply.github.com; n=$((RANDOM % 11 + 1)); for ((i=1; i<=n; i++)); do printf "%s %s-%s-%s\n" "$(date -u +%F)" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$i" > date.txt; git add date.txt; git commit -m "Update date $i"; done; git push'}]}}
+jobs: {update: {runs-on: ubuntu-latest, steps: [{uses: actions/checkout@v4}, {run: 'git config user.name Arceaus; git config user.email 104759924+Arceaus@users.noreply.github.com; if [ "$(date -u +%u)" = 7 ]; then n=$((RANDOM % 2 + 1)); else n=$((RANDOM % 11 + 1)); fi; for ((i=1; i<=n; i++)); do printf "%s %s-%s-%s\n" "$(date -u +%F)" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$i" > date.txt; git add date.txt; git commit -m "Update date $i"; done; git push'}]}}
