@@ -1,4 +1,46 @@
 name: Update
-on: {schedule: [{cron: '17 1 * * *'}], workflow_dispatch: {}}
-permissions: {contents: write}
-jobs: {update: {runs-on: ubuntu-latest, steps: [{uses: actions/checkout@v4}, {run: 'git config user.name Arceaus; git config user.email 104759924+Arceaus@users.noreply.github.com; if [ "$(date -u +%u)" = 7 ]; then n=$((RANDOM % 2 + 1)); else n=$((RANDOM % 11 + 1)); fi; for ((i=1; i<=n; i++)); do printf "%s %s-%s-%s\n" "$(date -u +%F)" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$i" > date.txt; git add date.txt; git commit -m "Update date $i"; done; git push'}]}}
+
+on:
+  schedule:
+    # 06:47, 12:47 and 18:47 IST
+    - cron: '17 1,7,13 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-update-main
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A delayed run must see any batch already pushed by another run.
+          ref: main
+      - name: Update date once per UTC day
+        shell: bash
+        run: |
+          set -euo pipefail
+          read -r today weekday <<< "$(date -u '+%F %u')"
+          if [[ -f date.txt ]] && grep -q "^$today " date.txt; then
+            echo "Already updated for $today UTC. Skipping."
+            exit 0
+          fi
+
+          git config user.name Arceaus
+          git config user.email 104759924+Arceaus@users.noreply.github.com
+          limit=11
+          if [[ "$weekday" == 7 ]]; then
+            limit=2
+          fi
+          n=$((RANDOM % limit + 1))
+          for ((i=1; i<=n; i++)); do
+            printf '%s %s-%s-%s\n' "$today" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$i" > date.txt
+            git add date.txt
+            git commit -m "Update date $i"
+          done
+          git push origin HEAD:main
